@@ -41,7 +41,7 @@ graph TD
         ScreenRecordManager
         DeviceNotificationListenerService
         LocationHandler
-        HardwareHandlers[...]
+        HardwareHandlers["..."]
     end
     class HardwareOSHandlers hw
     
