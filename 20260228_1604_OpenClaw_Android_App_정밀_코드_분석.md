@@ -16,48 +16,48 @@ graph TD
     classDef voice fill:#e0f7fa,stroke:#00838f,stroke-width:2px;
 
     %% Components
-    subgraph UI Layer [Jetpack Compose UI]
+    subgraph UILayer [Jetpack Compose UI]
         MainActivity
         OnboardingFlow
         CanvasScreen
         VoiceTabScreen
     end
-    class UI Layer ui
+    class UILayer ui
     
-    subgraph Presentation Layer
+    subgraph PresentationLayer [Presentation Layer]
         MainViewModel
     end
-    class MainViewModel viewmodel
+    class PresentationLayer viewmodel
     
-    subgraph Core Logic Layer
+    subgraph CoreLogicLayer [Core Logic Layer]
         NodeRuntime
         NodeForegroundService
         InvokeDispatcher
     end
-    class Core Logic Layer core
+    class CoreLogicLayer core
     
-    subgraph Hardware & OS Handlers
+    subgraph HardwareOSHandlers [Hardware & OS Handlers]
         CameraCaptureManager
         ScreenRecordManager
         DeviceNotificationListenerService
         LocationHandler
         HardwareHandlers[...]
     end
-    class Hardware & OS Handlers hw
+    class HardwareOSHandlers hw
     
-    subgraph Voice Interaction Flow
+    subgraph VoiceInteractionFlow [Voice Interaction Flow]
         TalkModeManager
         MicCaptureManager
         VoiceWakeManager
     end
-    class Voice Interaction Flow voice
+    class VoiceInteractionFlow voice
     
-    subgraph Gateway Network System
+    subgraph GatewayNetworkSystem [Gateway Network System]
         GatewaySession
         GatewayEndpoint
         DeviceAuthStore
     end
-    class Gateway Network System net
+    class GatewayNetworkSystem net
 
     %% Relationships
     MainActivity --> MainViewModel
