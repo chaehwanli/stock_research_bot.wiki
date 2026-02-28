@@ -1,9 +1,8 @@
 # 📦 [OpenClaw Android App](https://github.com/chaehwanli/openclaw/tree/main/apps/android) 정밀 코드 분석 및 아키텍처 설계서
-
 ## 1. 아키텍처 개요 (Architecture Overview)
 
-OpenClaw Android Application은 하드웨어 디바이스에 상주하며 다양한 센서와 시스템을 제어하는 **Node(노드) 에이전트** 역할을 수행합니다. 내부적으로는 **MVVM (Model-View-ViewModel)** 패턴과 **이벤트 기반 (Event-Driven) 아키텍처**가 융합된 구조를 채택하고 있습니다. 
-주요 생명주기 및 상태(하드웨어 권한, 연결 상태, 오디오 캡처 등)는 `NodeRuntime`에 의해 관리되며, UI 계층에서는 `MainViewModel`을 통해 단방향(Uni-directional)으로 상태를 전달받아 **Jetpack Compose**를 통해 렌더링 됩니다. 외부 통신(Gateway)은 WebSocket을 통한 양방향 RPC 및 이벤트 버스로 구현되었으며, 로깅부터 보안 세션까지 모든 통신 채널이 추상화되어 강력한 모듈성을 제공합니다.
+OpenClaw Android Application은 하드웨어 디바이스에 상주하며 다양한 센서와 시스템을 제어하는 동시에, AI 어시스턴트와의 대화 및 도구(Tools)를 렌더링하는 **Node(노드) 에이전트** 역할을 수행합니다. 내부적으로는 **MVVM (Model-View-ViewModel)** 패턴과 **이벤트 기반 (Event-Driven) 아키텍처**가 융합된 구조를 채택하고 있습니다. 
+주요 생명주기 및 상태(하드웨어 권한, 연결 상태, 오디오 캡처, 챗 세션 등)는 `NodeRuntime`에 의해 중앙 통제 관리되며, UI 계층에서는 `MainViewModel`을 통해 각종 상태를 단방향(Uni-directional)으로 전달받아 **Jetpack Compose** 계층(`CanvasScreen`, `VoiceTabScreen` 등)을 통해 렌더링 됩니다. 외부 통신(Gateway) 및 AI 챗 스트리밍 파이프라인은 WebSocket 기반 양방향 RPC로 구현되었으며, 각종 하드웨어 제어뿐만 아니라 모델의 Tool(도구) 액션과 음성 캡처까지 모두 추상화 레이어로 덮어 모듈성을 제공합니다.
 
 ```mermaid
 graph TD
@@ -14,6 +13,7 @@ graph TD
     classDef net fill:#ede7f6,stroke:#4527a0,stroke-width:2px;
     classDef hw fill:#fbe9e7,stroke:#d84315,stroke-width:2px;
     classDef voice fill:#e0f7fa,stroke:#00838f,stroke-width:2px;
+    classDef chat fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
 
     %% Components
     subgraph UILayer [Jetpack Compose UI]
@@ -51,6 +51,13 @@ graph TD
         VoiceWakeManager
     end
     class VoiceInteractionFlow voice
+
+    subgraph ChatAssistantSystem [Chat & AI Assistant System]
+        ChatController
+        ChatModels
+        ToolDisplay
+    end
+    class ChatAssistantSystem chat
     
     subgraph GatewayNetworkSystem [Gateway Network System]
         GatewaySession
@@ -84,27 +91,37 @@ graph TD
     
     TalkModeManager --> MicCaptureManager
     TalkModeManager --> VoiceWakeManager
+
+    NodeRuntime --> ChatController
+    ChatController --> ChatModels
+    ChatController --> ToolDisplay
 ```
 
 ## 2. 모듈 및 인터페이스 상세 (Module & Interface Details)
 
-이 섹션에서는 OpenClaw 시스템을 구성하는 핵심 클래스와 인터페이스의 역할을 정의합니다. 구조는 고도로 추상화되어 있으며, 각 핸들러들의 독립적인 생명주기가 보장됩니다.
+이 섹션에서는 OpenClaw 시스템을 구성하는 핵심 클래스와 인터페이스의 역할을 정의합니다. 구조는 고도로 추상화되어 있으며, 각 모듈별로 명확한 책임을 가집니다.
 
 - **`MainViewModel` & `NodeRuntime`**: 
-  애플리케이션의 핵심 중앙 제어소입니다. `MainViewModel`은 UI에서 필요로 하는 방대한 `StateFlow` 프로퍼티들(카메라 상태, 네트워크 연결 상태, 마이크 스트리밍 등)을 `NodeRuntime`에서 그대로 투영 받아 표시합니다. 
-- **`GatewaySession.Connection`**:
-  WebSocket을 이용한 실시간 통신 시스템. 백오프(Backoff) 재연결 알고리즘과 DeviceId, SessionKey를 이용한 보안 인증(Identity)을 수행하며 송수신된 패킷을 `RpcResponse`로 파싱하여 상위 레벨로 전달합니다.
-- **`InvokeDispatcher`**:
-  외부(`GatewaySession`)에서 수신된 텍스트/JSON 명령어 패킷(예: `OpenClawCameraCommand`, `OpenClawScreenCommand`)을 스위칭하여 각 하드웨어별 특수 인터페이스인 Handler에게 전달합니다. 런타임에 동적으로 권한 및 설정(예: Foreground 동작 필수 여부)을 체크합니다.
-- **`TalkModeManager`**:
-  마이크 버퍼를 캡처하는 `MicCaptureManager`와 협력하여 음성 대화를 관리합니다. WakeWord를 감지(`VoiceWakeManager`)하거나 시스템 TTS를 실행하며, 텍스트 버퍼를 조합해 음성-AI 대화 파이프라인을 전담합니다.
+  애플리케이션의 핵심 중앙 제어소입니다. `MainViewModel`은 UI에서 필요로 하는 방대한 `StateFlow` 프로퍼티들(하드웨어 상태, 네트워크, 대화 세션 등)을 `NodeRuntime`에서 그대로 투영 받아 시각 시스템에 반영합니다. 
+- **`ui` 계층 (Jetpack Compose)**:
+  `OnboardingFlow`, `CanvasScreen`, `ConnectTabScreen`, `VoiceTabScreen` 등 Jetpack Compose 컴포저블 블록들이 배치된 핵심 시각 영역입니다. `MainViewModel` 데이터를 바탕으로 런타임 상태를 화면에 그려내며, 웹뷰(`CanvasScreen`) 내 `A2UIActionBridge`를 통한 자바스크립트 메시지 연동도 수행합니다.
+- **`gateway` 통신 및 보안 (`GatewaySession`, `DeviceAuthStore`)**:
+  WebSocket을 이용한 실시간 통신 시스템. `DeviceAuthStore`를 통해 안전하게 인증 키를 로드/저장하며, 백오프(Backoff) 재연결 알고리즘과 DeviceId를 결합해 인증(Identity)을 수행합니다. 수신된 RPC 전문은 `RpcResponse`로 파싱하여 상위 레벨로 전달합니다.
+- **`node` 제어 통제소 (`InvokeDispatcher`)**:
+  외부(`GatewaySession`)에서 수신된 텍스트/JSON 하드웨어 제어 패킷(예: `OpenClawCameraCommand`, `OpenClawScreenCommand`)을 스위칭하여 특정 하드웨어 `Handler`로 분배합니다. 런타임에 동적으로 화면(Background/Foreground 여부) 및 권한 상태 설정을 체크하여 차단하거나 통과시킵니다.
+- **`chat` 대화 관리 (`ChatController`, `ChatModels`)**:
+  AI 어시스턴트와의 대화 세션을 관리합니다. `ChatController`는 UUID 포맷의 세션/런타임 키 검증부터 대화 메시지, 첨부 파일 전송, 서버로부터의 `AssistantDeltaText` 스트리밍 응답 조립 등을 책임지며, 상태를 `ChatModels`에 기록합니다.
+- **`tools` 도구 액션 시각화 (`ToolDisplay`)**:
+  도구(Tool) 실행과 모델이 던지는 액션 스펙(`ToolDisplaySpec`) 메타데이터를 파싱하여 `ToolDisplaySummary`를 추출하고, 이를 `Tool` 레이블, 이모지(Emoji), 파라미터 요약 등 사용자 지정 UI에 간결하게 표현해 주는 시스템 레이어 측 파서 모듈입니다.
+- **`voice` 음성 및 스트리밍 시스템 (`TalkModeManager`, `MicCaptureManager` 등)**:
+  로컬 마이크의 PCM 버퍼를 수집하는 `MicCaptureManager`를 기점으로, `VoiceWakeManager`를 통과시켜 WakeWord 호출을 인식합니다. 나아가 `StreamingMediaDataSource`나 `TalkDirectiveParser`와 함께 `TalkModeManager`가 음성-AI 대화 파이프라인(ElevenLabs 스트리밍 등)을 통제하며 실시간 음성을 재생합니다.
 
 ```mermaid
 classDiagram
     class NodeRuntime {
         +StateFlow~Boolean~ isConnected
-        +StateFlow~String~ mainSessionKey
         +TalkModeManager talkModeManager
+        +ChatController chatController
         +connect(endpoint: GatewayEndpoint)
         +disconnect()
         +handleGatewayEvent(event, payload)
@@ -123,20 +140,25 @@ classDiagram
     class GatewaySession {
         +connect(endpoint, token, password)
         +request(method, params, timeoutMs): RpcResponse
-        +sendNodeEvent(event, payload)
     }
 
     class TalkModeManager {
         +start()
-        +stop()
         +streamAndPlay()
-        -handleTranscript(text, isFinal)
-        -speakWithSystemTts(text)
+    }
+    
+    class ChatController {
+        +sendMessage(message, attachments)
+        +parseAssistantDeltaText(payload)
+        -handleChatEvent(payloadJson)
+    }
+
+    class ToolDisplay {
+        +resolve(context, name, args, meta): ToolDisplaySummary
     }
 
     class DeviceAuthStore {
         +loadToken(deviceId, role): String
-        +saveToken(deviceId, role, token)
     }
 
     %% Relationships
@@ -144,7 +166,9 @@ classDiagram
     NodeRuntime *-- GatewaySession : Composition
     NodeRuntime *-- TalkModeManager : Composition
     NodeRuntime *-- InvokeDispatcher : Composition
+    NodeRuntime *-- ChatController : Composition
     GatewaySession --> DeviceAuthStore : Dependency
+    ChatController --> ToolDisplay : Uses
 ```
 
 ## 3. 핵심 비즈니스 흐름 (Core Business Sequences)
