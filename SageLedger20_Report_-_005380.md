@@ -9,31 +9,31 @@
 **Score: 100.0 / 100**
 > 기업이 장기적으로 경쟁 우위를 유지하며 꾸준한 수익(ROE, 영업이익률)을 내고 있는지 평가합니다.
 
-![Moat Chart](images/005380_moat_20260314_123443.png)
+![Moat Chart](images/005380_moat_20260314_123522.png)
 
 ### 📈 Growth (성장성)
 **Score: 65.4 / 100**
 > 과거 10년간 매출과 순이익이 얼마나 꾸준히 복리로 성장(CAGR)해 왔는지 평가합니다.
 
-![Growth Chart](images/005380_growth_20260314_123443.png)
+![Growth Chart](images/005380_growth_20260314_123522.png)
 
 ### 🛡️ Financial Stability (재무 안정성)
 **Score: 66.7 / 100**
 > 부채 비율과 유동 비율을 분석하여 경제 위기에도 파산하지 않고 버틸 수 있는 안전한 재무 상태인지 평가합니다.
 
-![Stability Chart](images/005380_stability_20260314_123443.png)
+![Stability Chart](images/005380_stability_20260314_123522.png)
 
 ### ⚙️ Capital Efficiency (자본 효율성)
 **Score: 100.0 / 100**
 > 경영진이 주주들의 자본(ROIC)을 얼마나 효율적으로 재투자하여 이익을 창출하고 있는지 평가합니다.
 
-![Efficiency Chart](images/005380_efficiency_20260314_123443.png)
+![Efficiency Chart](images/005380_efficiency_20260314_123522.png)
 
 ### ⚠️ Risk (위험도 및 분식회계 가능성)
 **Score: 100.0 / 100**
 > 장부상 이익(당기순이익)과 실제 들어온 현금(영업현금흐름)을 비교하여 재무 리스크나 회계 조작 가능성이 없는지 확인합니다.
 
-![Risk Chart](images/005380_risk_20260314_123443.png)
+![Risk Chart](images/005380_risk_20260314_123522.png)
 
 
 ## 📊 Raw Historical Data
